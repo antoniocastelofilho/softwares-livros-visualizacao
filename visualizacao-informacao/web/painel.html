@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Automóveis: visões coordenadas</title>
+<style>
+ body { font: 13px sans-serif; margin: 18px; color: #222 }
+ h1 { font-size: 17px; margin: 0 0 4px }
+ #conta { color: #555; margin-bottom: 8px }
+ .eixo { font-size: 11px }
+ circle { fill-opacity: .7 }
+ .fora { fill: #d5d5d5 !important; fill-opacity: .35 }
+ #dica { position: absolute; background: #fff; border: 1px solid #999; padding: 4px 7px; pointer-events: none; opacity: 0 }
+</style>
+</head>
+<body>
+<h1>Consumo, peso e potência de 392 automóveis</h1>
+<div id="conta" aria-live="polite">Arraste sobre um gráfico para selecionar.</div>
+<svg id="v" width="860" height="330" role="img" aria-label="Dois gráficos de dispersão coordenados"></svg>
+<div id="dica"></div>
+<script src="d3.min.js"></script>
+<script src="autos.js"></script>
+<script>
+d3.formatDefaultLocale({decimal: ",", thousands: ".", grouping: [3], currency: ["R$", ""]});
+const cor = d3.scaleOrdinal(["EUA", "Europa", "Japão"], ["#1f5fa8", "#c96a10", "#3a8f5c"]);
+const m = {t: 26, r: 15, b: 40, l: 48}, L = 420 - m.l - m.r, A = 330 - m.t - m.b;
+const svg = d3.select("#v"), dica = d3.select("#dica");
+const filtros = new Map();                       // um predicado por gráfico
+
+function dispersao(k, cx, cy, rx, ry) {
+  const g = svg.append("g").attr("transform", `translate(${m.l + 430 * k},${m.t})`);
+  const x = d3.scaleLinear(d3.extent(autos, d => d[cx]), [0, L]).nice();
+  const y = d3.scaleLinear(d3.extent(autos, d => d[cy]), [A, 0]).nice();
+  g.append("g").attr("class", "eixo").attr("transform", `translate(0,${A})`).call(d3.axisBottom(x).ticks(6));
+  g.append("g").attr("class", "eixo").call(d3.axisLeft(y).ticks(6));
+  g.append("text").attr("x", L / 2).attr("y", A + 34).attr("text-anchor", "middle").text(rx);
+  g.append("text").attr("x", -30).attr("y", -13).text(ry);
+  const pincel = d3.brush().extent([[0, 0], [L, A]]).on("brush end", ({selection: s}) => {
+    if (s) {
+      const [[x0, y0], [x1, y1]] = s;
+      filtros.set(k, d => x0 <= x(d[cx]) && x(d[cx]) <= x1 && y0 <= y(d[cy]) && y(d[cy]) <= y1);
+    } else filtros.delete(k);
+    atualiza();
+  });
+  g.append("g").attr("class", "pincel").call(pincel);       // antes dos pontos, para a dica funcionar
+  g.selectAll("circle").data(autos).join("circle").attr("class", "ponto")
+    .attr("cx", d => x(d[cx])).attr("cy", d => y(d[cy])).attr("r", 3.2).attr("fill", d => cor(d.origem))
+    .on("pointerenter", (e, d) => dica.style("opacity", 1).text(`${d.nome} (${d.ano}): ${d.km_l} km/L`)
+      .style("left", e.pageX + 10 + "px").style("top", e.pageY - 28 + "px"))
+    .on("pointerleave", () => dica.style("opacity", 0));
+  return {g, pincel, x, y};
+}
+
+function atualiza() {
+  const passa = d => [...filtros.values()].every(f => f(d));
+  svg.selectAll(".ponto").classed("fora", d => !passa(d));
+  const s = autos.filter(passa);
+  d3.select("#conta").text(filtros.size
+    ? `${s.length} selecionados, média de ${d3.mean(s, d => d.km_l)?.toFixed(1).replace(".", ",") ?? "-"} km/L`
+    : "Arraste sobre um gráfico para selecionar.");
+}
+
+const a = dispersao(0, "peso", "km_l", "peso (kg)", "consumo (km/L)");
+const b = dispersao(1, "potencia", "aceleracao", "potência (hp)", "0 a 60 mi/h (s)");
+const leg = svg.append("g").attr("transform", "translate(330,22)").selectAll("g").data(cor.domain()).join("g")
+  .attr("transform", (d, i) => `translate(0,${16 * i})`);
+leg.append("circle").attr("r", 4).attr("fill", cor); leg.append("text").attr("x", 9).attr("y", 4).text(d => d);
+if (location.hash === "#demo")                   // seleção inicial, usada na figura do livro
+  a.g.select(".pincel").call(a.pincel.move, [[a.x(700), a.y(20)], [a.x(1150), a.y(13)]]);
+</script>
+</body>
+</html>

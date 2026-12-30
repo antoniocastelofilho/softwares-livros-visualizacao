@@ -1,0 +1,29 @@
+name: testes
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+        pasta: [visualizacao-cientifica, visualizacao-informacao]
+    defaults:
+      run:
+        working-directory: ${{ matrix.pasta }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1 libegl1
+        if: matrix.pasta == 'visualizacao-cientifica'
+      - run: pip install -e ".[tudo]"
+      - run: xvfb-run -a python -m pytest -q
+        if: matrix.pasta == 'visualizacao-cientifica'
+      - run: python -m pytest -q
+        if: matrix.pasta == 'visualizacao-informacao'

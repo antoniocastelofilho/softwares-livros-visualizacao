@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Se usar estes códigos, cite-os como abaixo."
+title: "Softwares dos livros Visualização Científica e Visualização de Informação"
+type: software
+authors:
+  - given-names: Afonso
+    family-names: Paiva Neto
+    affiliation: ICMC-USP
+  - given-names: Antonio
+    family-names: Castelo Filho
+    affiliation: ICMC-USP
+version: 0.1.0
+license: MIT
