@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from visinfo import (dados, percepcao as pe, cores as co, escalas as es, distribuicoes as di, series as se, geo,
                      multivariada as mu, projecao as pr, arvores as ar, grafos as gr, texto as tx,
-                     interacao as it, mineracao as mi, avaliacao as av)
+                     interacao as it, mineracao as mi, avaliacao as av, midia as md)
 
 EX = sorted((pathlib.Path(__file__).parents[1] / "exemplos").glob("ex*.py"))
 RNG = lambda s=0: np.random.default_rng(s)
@@ -181,3 +181,24 @@ def test_avaliacao():
 def test_percepcao():
     I = np.array([1., 3, 9]); assert np.allclose(pe.ajusta_stevens(I, pe.stevens(I, .7, 2)), [2, .7])
     assert pe.fator_mentira(1, 2, 10, 20) == 1
+
+
+def test_umap():
+    rng = RNG(); X = np.concatenate([rng.normal(8 * c, 1, (40, 5)) for c in range(3)])
+    D = pr.distancias(X); W = pr.vizinhanca_difusa(D, 10)
+    assert np.allclose(W, W.T) and W.max() <= 1 and np.allclose(W.max(1), 1)      # o vizinho mais próximo tem peso 1
+    Y = pr.umap(X, 10); g = np.repeat(np.arange(3), 40); E = pr.distancias(Y); np.fill_diagonal(E, np.inf)
+    assert (g[E.argmin(1)] == g).all() and pr.confiabilidade(D, Y) > .85
+
+
+def test_midia():
+    I = np.zeros((4, 4, 3)); I[:2] = 1; h = md.histograma_cor(I)
+    assert h[0] == .5 and h[-1] == .5 and h.sum() == 1
+    t = np.arange(8000) / 8000; _, f, S = md.espectrograma(np.sin(2 * np.pi * 1000 * t), 8000)
+    assert (f[S.argmax(0)] == 1000).all() and S.max() == pytest.approx(0, abs=1e-6)
+    assert md.cortes(md.video_de_teste((10, 12, 14)))[1].tolist() == [10, 22]
+
+
+def test_arco_iris():
+    p = co.passos(co.arco_iris()); assert 11 < p.max() / p.min() < 11.4
+    q = co.passos(co.sequencial()); assert q.max() / q.min() < 1.5

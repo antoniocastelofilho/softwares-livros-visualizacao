@@ -9,3 +9,4 @@ figuras/saida/
 *.vti
 *.vtu
 /visualizacao-cientifica/**/*.png
+*.orig

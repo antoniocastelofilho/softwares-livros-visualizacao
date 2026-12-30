@@ -1,4 +1,4 @@
-"""Espaços de cor, contraste, daltonismo e construção de paletas."""
+"""Espaços de cor, contraste, daltonismo e construção de escalas de cores e paletas."""
 import numpy as np
 
 M_XYZ = np.array([[.4124564, .3575761, .1804375], [.2126729, .7151522, .0721750], [.0193339, .1191920, .9503041]])
@@ -69,15 +69,21 @@ def simula(c, tipo):
     return codifica((lineariza(c) @ np.array(DALTONISMO[tipo]).T).clip(0, 1))
 
 
-def uniforme(paleta, n):
-    """Reamostra a paleta com passos iguais de diferença de cor."""
-    s = np.concatenate([[0], np.cumsum(passos(paleta))])
-    x = np.interp(np.linspace(0, s[-1], n), s, np.arange(len(paleta)))
-    return np.stack([np.interp(x, np.arange(len(paleta)), paleta[:, k]) for k in range(3)], -1)
+def uniforme(escala, n):
+    """Reamostra a escala com passos iguais de diferença de cor."""
+    s = np.concatenate([[0], np.cumsum(passos(escala))])
+    x = np.interp(np.linspace(0, s[-1], n), s, np.arange(len(escala)))
+    return np.stack([np.interp(x, np.arange(len(escala)), escala[:, k]) for k in range(3)], -1)
+
+
+def arco_iris(n=256):
+    """O arco-íris tradicional (jet), para comparação."""
+    t = np.linspace(0, 1, n)
+    return np.stack([np.clip(1.5 - abs(4 * t - c), 0, 1) for c in (3, 2, 1)], -1)
 
 
 def sequencial(n=256, h=(265, 95), L=(22, 95), C=(35, 30)):
-    """Paleta de luminosidade crescente, com matiz e croma variando suavemente, em passos uniformes."""
+    """Escala de luminosidade crescente, com matiz e croma variando suavemente, em passos uniformes."""
     t = np.linspace(0, 1, 512)
     croma = C[0] + (C[1] - C[0]) * t + 25 * np.sin(np.pi * t)
     return uniforme(lch_rgb(L[0] + (L[1] - L[0]) * t, croma, h[0] + (h[1] - h[0]) * t), n)
@@ -107,12 +113,12 @@ def categorica(n, visao=("normal", "deutan", "protan"), L=(38, 80), inicio=(.12,
     return np.array(cores)
 
 
-def passos(paleta):
-    """Diferença de cor entre vizinhos: constante em uma paleta uniforme."""
-    return delta_e(paleta[:-1], paleta[1:])
+def passos(escala):
+    """Diferença de cor entre vizinhos: constante em uma escala uniforme."""
+    return delta_e(escala[:-1], escala[1:])
 
 
-def interpola(paleta, t):
-    """Cor da paleta para t em [0, 1]."""
-    x = np.clip(t, 0, 1) * (len(paleta) - 1)
-    return np.stack([np.interp(x, np.arange(len(paleta)), paleta[:, k]) for k in range(3)], -1)
+def interpola(escala, t):
+    """Cor da escala para t em [0, 1]."""
+    x = np.clip(t, 0, 1) * (len(escala) - 1)
+    return np.stack([np.interp(x, np.arange(len(escala)), escala[:, k]) for k in range(3)], -1)

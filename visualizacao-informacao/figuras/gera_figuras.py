@@ -13,7 +13,7 @@ from matplotlib.colors import ListedColormap
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle, Wedge
 from visinfo import (dados, percepcao as pe, cores as co, escalas as es, distribuicoes as di, series as se, geo,
                      multivariada as mu, projecao as pr, arvores as ar, grafos as gr, texto as tx,
-                     interacao as it, mineracao as mi, avaliacao as av)
+                     interacao as it, mineracao as mi, avaliacao as av, midia as md)
 
 SAIDA = pathlib.Path(__file__).resolve().parent / "saida"
 AZUL, LAR, VERM, CINZA, CLARO, VERDE = "#1f5fa8", "#c96a10", "#b3202a", "#6b6b6b", "#dce8f5", "#3a8f5c"
@@ -315,14 +315,14 @@ def cap3():
 
 
 def jato(n=256):
-    return plt.get_cmap("jet")(np.linspace(0, 1, n))[:, :3]
+    return co.arco_iris(n)
 
 
 def cap4():
     fig, ax = paineis(2, 3, 2.1, height_ratios=(1, 3.4), sharex=True)
     for k, (t, p) in enumerate([("(a) arco-íris (jet)", jato()), ("(b) viridis", plt.get_cmap("viridis").colors), ("(c) sequencial do livro", co.sequencial())]):
         p = np.asarray(p); ax[0, k].imshow(p[None], aspect="auto", extent=(0, 1, 0, 1)); limpa(ax[0, k], t, False); x = np.linspace(0, 1, len(p))
-        ax[1, k].plot(x, co.rgb_lab(p)[:, 0], color=AZUL); s = co.passos(p[::8]); ax[1, k].plot(x[::8][1:], s * 4, color=LAR, lw=1); ax[1, k].set_ylim(0, 105); print(t, "razão dos passos", (s.max() / s.min()).round(1))
+        ax[1, k].plot(x, co.rgb_lab(p)[:, 0], color=AZUL); s = co.passos(p[::8]); ax[1, k].plot(x[::8][1:], s * 4, color=LAR, lw=1); ax[1, k].set_ylim(0, 105); r = co.passos(p); print(t, "razão dos passos", (r.max() / r.min()).round(1))
     ax[1, 0].set_ylabel("$L^*$ (azul)\npasso (laranja, ×4)"); salva(fig, "cap4_perfis")
     a, b = np.meshgrid(np.linspace(-3, 3, 200), np.linspace(-2, 2, 130)); z = np.exp(-(a**2 + b**2) / 2.2) + .35 * np.exp(-((a - 1.6)**2 + (b + .8)**2) / .35)
     fig, ax = paineis(1, 3, 1.5)
@@ -516,7 +516,13 @@ def cap10():
         a.scatter(*P.T, s=3, c=pal[q], lw=0)
         for k in range(10): c = np.median(P[q == k], 0); a.text(*c, str(k), fontsize=9, weight="bold", ha="center", va="center", bbox={"fc": "white", "ec": "none", "alpha": .65, "pad": .6})
         limpa(a, t); print(t, "estresse", round(pr.estresse(D, P), 3), "pres", round(pr.preservacao(D, P), 3), "conf", round(pr.confiabilidade(D, P), 3), "cont", round(pr.continuidade(D, P), 3))
-    salva(fig, "cap10_digitos"); rng = np.random.default_rng(0); fig, ax = paineis(1, 4, 1.7); U = rng.normal(size=(200, 20)); A = np.vstack([rng.normal(0, 1, (80, 10)), rng.normal(0, .15, (80, 10)) + 3, rng.normal(0, 1, (80, 10)) + 12]); cA = [AZUL] * 80 + [LAR] * 80 + [VERDE] * 80
+    salva(fig, "cap10_digitos")
+    fig, ax = paineis(1, 3, 2.2)
+    for a, k in zip(ax, (5, 15, 50)):
+        P = pr.umap(X, k); a.scatter(*P.T, s=3, c=pal[q], lw=0)
+        for g in range(10): u = np.median(P[q == g], 0); a.text(*u, str(g), fontsize=9, weight="bold", ha="center", va="center", bbox={"fc": "white", "ec": "none", "alpha": .65, "pad": .6})
+        limpa(a, f"({'abc'[(5, 15, 50).index(k)]}) {k} vizinhos")
+    salva(fig, "cap10_umap"); rng = np.random.default_rng(0); fig, ax = paineis(1, 4, 1.7); U = rng.normal(size=(200, 20)); A = np.vstack([rng.normal(0, 1, (80, 10)), rng.normal(0, .15, (80, 10)) + 3, rng.normal(0, 1, (80, 10)) + 12]); cA = [AZUL] * 80 + [LAR] * 80 + [VERDE] * 80
     ax[0].scatter(*pr.tsne(U, 5)[0].T, s=4, color=CINZA, lw=0); limpa(ax[0], "(a) ruído, perpl. 5"); ax[1].scatter(*pr.tsne(U, 50)[0].T, s=4, color=CINZA, lw=0); limpa(ax[1], "(b) ruído, perpl. 50"); ax[2].scatter(*pr.pca(A)[0].T, s=4, c=cA, lw=0); limpa(ax[2], "(c) três grupos, PCA"); ax[3].scatter(*pr.tsne(A, 30)[0].T, s=4, c=cA, lw=0); limpa(ax[3], "(d) os mesmos, t-SNE"); salva(fig, "cap10_artefatos")
     W, no, Gd = pr.som(X, (10, 14)); fig, ax = paineis(1, 2, 2.4); I = np.zeros((10 * 9, 14 * 9))
     for w, (a, b) in zip(W, Gd.astype(int)): I[9*a:9*a+8, 9*b:9*b+8] = w.reshape(8, 8)
@@ -571,7 +577,7 @@ def cap12():
     B, n = gr.baricentro(c, S); fig, ax = paineis(1, 2, 2.2)
     for a, cc, t in [(ax[0], c, f"(a) ordem dada: {gr.cruza_camadas(c, S)} cruzamentos"), (ax[1], B, f"(b) baricentro: {n} cruzamentos")]: caixas(a, {u: (1.7 * i, -k, 1.25, .42, u) for k, l in enumerate(cc) for i, u in enumerate(l)}, S); a.set_xlim(-.7, 4.1); a.set_ylim(-3.3, .3); a.set_title(t)
     salva(fig, "cap12_camadas"); V = {}; imp = importacoes(); mods = sorted({m for e in imp for m in e}); fig, ax = paineis(1, 2, 2.7)
-    ang = {}; fam = {"dados": 0, "cores": 1, "escalas": 1, "percepcao": 1, "distribuicoes": 2, "series": 2, "geo": 2, "multivariada": 2, "projecao": 2, "arvores": 3, "grafos": 3, "texto": 3, "interacao": 4, "mineracao": 4, "avaliacao": 4}; folhas = sorted(mods, key=lambda f: (0, f) if f.startswith("cap") else (1, fam[f], f)); caps = sorted([f for f in folhas if f.startswith("cap")], key=lambda f: int(f[3:])); libs = [f for f in folhas if not f.startswith("cap")]
+    ang = {}; fam = {"dados": 0, "cores": 1, "escalas": 1, "percepcao": 1, "distribuicoes": 2, "series": 2, "geo": 2, "multivariada": 2, "projecao": 2, "arvores": 3, "grafos": 3, "texto": 3, "midia": 3, "interacao": 4, "mineracao": 4, "avaliacao": 4}; folhas = sorted(mods, key=lambda f: (0, f) if f.startswith("cap") else (1, fam[f], f)); caps = sorted([f for f in folhas if f.startswith("cap")], key=lambda f: int(f[3:])); libs = [f for f in folhas if not f.startswith("cap")]
     for i, f in enumerate(caps): ang[f] = np.radians(100 + 160 * i / (len(caps) - 1))
     k0 = -78
     for i, f in enumerate(libs): ang[f] = np.radians(-78 + 156 * i / (len(libs) - 1) + (fam[f] - 2) * 2)
@@ -588,7 +594,7 @@ def cap12():
 def importacoes():
     """Que módulos do pacote cada função de figura usa: o grafo do próprio livro."""
     import re
-    nome = {"dados": "dados", "pe": "percepcao", "co": "cores", "es": "escalas", "di": "distribuicoes", "se": "series", "geo": "geo", "mu": "multivariada", "pr": "projecao", "ar": "arvores", "gr": "grafos", "tx": "texto", "it": "interacao", "mi": "mineracao", "av": "avaliacao"}
+    nome = {"dados": "dados", "pe": "percepcao", "co": "cores", "es": "escalas", "di": "distribuicoes", "se": "series", "geo": "geo", "mu": "multivariada", "pr": "projecao", "ar": "arvores", "gr": "grafos", "tx": "texto", "md": "midia", "it": "interacao", "mi": "mineracao", "av": "avaliacao"}
     return sorted({(k, nome[m]) for k, f in globals().items() if re.fullmatch(r"cap\d+", k) for m in re.findall(r"\b(\w+)\.[a-z]", inspect.getsource(f)) if m in nome})
 
 
@@ -619,6 +625,15 @@ def cap13():
         ax.text(i + .4, 6, a.stem, ha="center", va="bottom", fontsize=6, rotation=35, rotation_mode="anchor") if 0 else ax.text(i + .02, 5, a.stem, ha="left", va="bottom", fontsize=6, rotation=30)
     for i, (t, c) in enumerate([("definição", VERDE), ("laço", LAR), ("condição", VERM), ("comentário", CINZA), ("outras", "#8fb0d6")]): ax.text(7.2 + 1.5 * i, -205, t, color=c, fontsize=7)
     ax.axis("off"); salva(fig, "cap13_software")
+    fig, ax = plt.subplots(1, 2, figsize=(LARG, 1.95), layout="constrained")
+    t, f, S = md.espectrograma(md.som_de_teste(), 8000); k = f < 2600
+    I = ax[0].pcolormesh(t, f[k] / 1000, S[k], cmap=ListedColormap(co.sequencial()), vmin=-70, vmax=0, shading="nearest", rasterized=True)
+    fig.colorbar(I, ax=ax[0], label="dB"); ax[0].set(title="(a) som de um motor simulado", xlabel="tempo (s)", ylabel="frequência (kHz)")
+    Q = md.video_de_teste(); d, c = md.cortes(Q); a = ax[1]; a.plot(np.arange(1, len(Q)), d, color=AZUL, lw=.9); a.axhline(.3, color=LAR, lw=.7, ls="--")
+    a.set(title="(b) vídeo simulado: cenas e cortes", xlabel="quadro", ylabel="mudança", xlim=(0, len(Q)), ylim=(0, 1.95), yticks=[0, .5, 1])
+    b = [0, *c, len(Q)]
+    for u, v in zip(b, b[1:]): m = (u + v) / 2; e = a.inset_axes([m - 11, 1.2, 22, .65], transform=a.transData); e.imshow(Q[(u + v) // 2]); e.set(xticks=[], yticks=[])
+    salva(fig, "cap13_midia")
 
 
 def cap14():
@@ -634,12 +649,20 @@ def cap14():
 
 
 def cap15():
-    m = dados.carrega("maquinas"); y = m["falha"].astype(int); pot = m["torque"] * m["rotacao"] * 2 * np.pi / 60; fig, ax = paineis(1, 3, 2.1); q = y == 1
+    fig, ax = paineis(alt=1.75)
+    c = {"d": (1.2, 1.2, 1.7, .7, "dados"), "v": (4.9, 2, 2.1, .7, "visualização"), "m": (4.9, .4, 2.1, .7, "modelo"), "k": (8.6, 1.2, 1.9, .7, "conhecimento")}
+    caixas(ax, c, [("d", "v"), ("d", "m"), ("v", "k"), ("m", "k")], tam=9)
+    for x, a, b in ((4.5, .77, 1.63), (5.3, 1.63, .77)): ax.add_patch(FancyArrowPatch((x, a), (x, b), arrowstyle="-|>", mutation_scale=7, lw=.7, color=LAR))
+    ax.text(4.38, 1.2, "mostra os erros", ha="right", va="center", fontsize=7.5, color=LAR); ax.text(5.42, 1.2, "sugere atributos", ha="left", va="center", fontsize=7.5, color=LAR)
+    ax.add_patch(FancyArrowPatch((8.6, .83), (1.2, .83), arrowstyle="-|>", mutation_scale=7, lw=.7, color=LAR, connectionstyle="arc3,rad=-.3")); ax.text(8.6, -.5, "novas perguntas e novos dados", ha="right", fontsize=7.5, color=LAR)
+    ax.set_xlim(0, 9.8); ax.set_ylim(-.65, 2.45); ax.axis("off"); salva(fig, "cap15_ciclo")
+    m = dados.carrega("maquinas"); y = m["falha"].astype(int); pot = m["torque"] * m["rotacao"] * 2 * np.pi / 60; fig, ax = paineis(1, 3, 2.1); q = (y == 1) & (np.arange(len(y)) % 2 == 0); q0 = np.arange(len(y)) % 2 == 0   # só a metade de treino
     P = [(m["rotacao"], pot, "rotação (rpm)", "potência (W)"), (m["desgaste"], m["torque"], "desgaste (min)", "torque (N m)"), (m["rotacao"], m["temp_proc"] - m["temp_ar"], "rotação (rpm)", "diferença de temperatura (K)")]
-    for a, (u, v, p, r) in zip(ax, P): a.scatter(u, v, s=.8, color="#c4c4c4", lw=0, rasterized=True); a.scatter(u[q], v[q], s=3, color=VERM, lw=0); a.set(xlabel=p, ylabel=r); a.xaxis.set_major_formatter(mil); a.yaxis.set_major_formatter(mil)
+    for a, (u, v, p, r) in zip(ax, P): a.scatter(u[q0], v[q0], s=.8, color="#c4c4c4", lw=0, rasterized=True); a.scatter(u[q], v[q], s=3, color=VERM, lw=0); a.set(xlabel=p, ylabel=r); a.xaxis.set_major_formatter(mil); a.yaxis.set_major_formatter(mil)
     ax[0].axhline(3500, color=AZUL, lw=.7); ax[0].axhline(9000, color=AZUL, lw=.7); u = np.linspace(130, 255, 50); ax[1].plot(u, 11000 / u, color=AZUL, lw=.7); ax[2].plot([1160, 1380, 1380], [8.6, 8.6, 7.5], color=AZUL, lw=.7); [a.set_title(t) for a, t in zip(ax, ("(a)", "(b)", "(c)"))]; salva(fig, "cap15_regras")
     B = dados.matriz(m, ["temp_ar", "temp_proc", "rotacao", "torque", "desgaste"]); F = np.column_stack([pot < 3500, pot > 9000, m["desgaste"] * m["torque"] > 11000, (m["temp_proc"] - m["temp_ar"] < 8.6) & (m["rotacao"] < 1380)]); tr = np.arange(len(y)) % 2 == 0; fig, ax = paineis(1, 3, 2.0)
-    for X, c, t in [(dados.normaliza(B), CINZA, "medidas"), (np.column_stack([dados.normaliza(B), F]), AZUL, "com 4 regras")]:
+    Z = (B - B[tr].mean(0)) / B[tr].std(0)
+    for X, c, t in [(Z, CINZA, "medidas"), (np.column_stack([Z, F]), AZUL, "com 4 regras")]:
         w = mi.logistica(X[tr], y[tr]); p = 1 / (1 + np.exp(-np.column_stack([X, np.ones(len(X))]) @ w))[~tr]; z = y[~tr]; a, b, s = mi.curva_roc(z, p); ax[0].plot(a, b, color=c, label=f"{t}: {s:.3f}".replace(".", ",")); _, pc, rv = mi.curva_pr(z, p); ax[1].plot(rv, pc, color=c); print(t, "AUC", round(s, 3), "precisão média", round(float(np.sum(np.diff(np.r_[0, rv]) * pc)), 3))
         if c == AZUL:
             k = np.digitize(p, np.linspace(0, 1, 11)[1:-1]); r = [(p[k == j].mean(), z[k == j].mean(), (k == j).sum()) for j in range(10) if (k == j).sum() > 3]; ax[2].plot([0, 1], [0, 1], color=CINZA, lw=.6, ls="--"); ax[2].scatter([v[0] for v in r], [v[1] for v in r], s=[6 + 8 * np.log10(v[2]) for v in r], color=AZUL)

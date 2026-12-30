@@ -2,6 +2,18 @@
 
 Os arquivos abaixo não são cobertos pela licença do código. Licenças consultadas em 30/12/2026.
 
+## Dados, em `visualizacao-cientifica/dados`
+
+| Arquivo | Origem | Licença |
+|---|---|---|
+| `joelho.npz` | Tomografia do corpo masculino do Visible Human Project, National Library of Medicine (EUA). Fedorov, A. (2026). VHP-WholeBody-Volumes. Zenodo. https://doi.org/10.5281/zenodo.24544425 | CC BY 4.0 |
+| `catarina.npz` | Reanálise ERA5, ECMWF, Copernicus Climate Change Service. Hersbach et al. (2020), https://doi.org/10.1002/qj.3803 | [Licença Copernicus](https://apps.ecmwf.int/datasets/licences/copernicus/), que permite redistribuir e modificar com o aviso abaixo. Desde 02/07/2025, o Climate Data Store distribui seus produtos sob CC BY 4.0 |
+| `catarina.npz`, campo `costa` | Linha de costa do Natural Earth, 1:50 milhões | Domínio público |
+
+Modificações: recorte e arredondamento, descritos em [`dados/LEIAME.md`](visualizacao-cientifica/dados/LEIAME.md).
+
+Aviso do Copernicus: contains modified Copernicus Climate Change Service information 2004. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
+
 ## Dados, em `visualizacao-informacao/dados`
 
 | Arquivo | Origem | Licença |

@@ -4,8 +4,8 @@ Códigos em Python e JavaScript que acompanham dois livros de Afonso Paiva Neto 
 
 | Pasta | Livro | Pacote | Conteúdo |
 |---|---|---|---|
-| [`visualizacao-cientifica`](visualizacao-cientifica) | Visualização Científica (MAI5015) | `visci` | grades, isossuperfícies, volumes, campos vetoriais e tensoriais, topologia |
-| [`visualizacao-informacao`](visualizacao-informacao) | Visualização de Informação (MAI5017) | `visinfo` | cor, mapas, séries, projeções, grafos, texto, exemplos em D3 |
+| [`visualizacao-cientifica`](visualizacao-cientifica) | Visualização Científica (MAI5015) | `visci` | grades, isossuperfícies, volumes, campos vetoriais e tensoriais, topologia, estudos com dados reais |
+| [`visualizacao-informacao`](visualizacao-informacao) | Visualização de Informação (MAI5017) | `visinfo` | cor, mapas, séries, projeções, grafos, texto, imagem, som e vídeo, exemplos em D3 |
 
 As implementações são curtas e feitas para estudo: os algoritmos estão escritos com NumPy e SciPy, sem bibliotecas gráficas prontas.
 
@@ -22,7 +22,7 @@ pip install -e "visualizacao-cientifica[tudo]"
 pip install -e "visualizacao-informacao[tudo]"
 ```
 
-Use `-e`, porque o pacote `visinfo` lê os dados da pasta `visualizacao-informacao/dados`. Sem `[tudo]`, são instalados só o NumPy e o SciPy, que bastam para a maioria dos exemplos.
+Use `-e`, porque os pacotes leem os dados da pasta `dados` de cada livro. Sem `[tudo]`, são instalados só o NumPy e o SciPy, que bastam para a maioria dos exemplos.
 
 ## Uso
 

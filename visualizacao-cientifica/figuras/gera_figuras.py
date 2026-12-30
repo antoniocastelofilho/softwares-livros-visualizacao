@@ -12,7 +12,7 @@ import matplotlib.ticker
 from matplotlib.collections import LineCollection
 from matplotlib.colors import ListedColormap
 from visci import (Furacao, Grade, arvore as ar, campos, contorno as ct, cor, grades as gd, grandes as gr,
-                   ilustra as il, imagem as im, iso, linhas as li, tensores as tn, textura as tx, topologia as tp,
+                   ilustra as il, imagem as im, iso, linhas as li, reais, tensores as tn, textura as tx, topologia as tp,
                    volume as vo)
 from visci.imagem import Camera, desenha, unit
 
@@ -299,7 +299,7 @@ def cap3():
         ax[0, j].imshow(c[None], aspect="auto", extent=(0, 1, 0, 1)); limpa(ax[0, j], t)
         ax[1, j].plot(np.linspace(0, 1, 256), L[:, 0], color="k", lw=1.2); ax[1, j].set_ylim(0, 105); ax[1, j].set_xticks([0, .5, 1], ["0", "0,5", "1"])
         if j: ax[1, j].set_yticklabels([])
-    ax[1, 0].set_ylabel("claridade $L^*$"); fig.supxlabel("valor normalizado", fontsize=9)
+    ax[1, 0].set_ylabel("luminosidade $L^*$"); fig.supxlabel("valor normalizado", fontsize=9)
     salva(fig, "cap3_mapas")
 
     e = np.linspace(-1, 1, 300); X, Y = np.meshgrid(e, e); f = np.exp(-(X**2 + 1.6 * Y**2) * 1.3) + .035 * np.sin(17 * X) * (abs(Y + .05) < .6)
@@ -356,6 +356,16 @@ def cap4():
         a.set_aspect("equal"); a.set_xlim(-1.6, 1.6); a.set_ylim(-1.6, 1.6); limpa(a, t)
     P, T = ct.relevo(Grade(g.o, g.h, (g.f - 1010) / 25)); cam = Camera((3.6, -5, 3.4), (0, 0, -.55), abertura=36, tam=(520, 380))
     quadro(ax[2], desenha(cam, P, T, cor=cor.aplica(P[:, 2], cor.SEQ)), "relevo"); salva(fig, "cap4_linhas")
+
+    fig, ax = paineis(3, 2.0); X, p = reais.rota()             # um campo em uma dimensão
+    dia = np.arange(len(p)) / 24 + 24; ax[0].plot(dia, p, color=AZUL, lw=1.1); ax[0].plot([28], [972], "o", color=LAR, ms=4); ax[0].annotate("estimativa,\n972 hPa", (27.9, 973), (25.2, 976), fontsize=8, color=LAR, arrowprops=dict(arrowstyle="-", color=LAR, lw=.6))
+    ax[0].set_title("no tempo"); ax[0].set_xticks([24, 25, 26, 27, 28]); ax[0].set_xlabel("dia de março de 2004 (UTC)"); ax[0].set_ylabel("pressão (hPa)"); ax[0].set_ylim(965, 1015)
+    g = reais.catarina(); j = abs(g.pontos()[0, :, 1]).argmin(); x = g.pontos()[:, j, 0]; m = abs(x) < 6
+    ax[1].plot(100 * x[m], g.f[m, j], "o-", color=AZUL, ms=1.8, lw=.9); ax[1].set_title("em uma reta pelo centro"); ax[1].set_xlabel("distância a leste do centro (km)"); ax[1].set_xticks([-500, 0, 500])
+    x = np.linspace(-3, 3, 601); F0 = Furacao(passa=(0, 0)); f = F0.pressao(np.column_stack([x, 0 * x]))
+    ax[2].plot(100 * x, f, color=LAR, lw=1.1); ax[2].text(80, 975, "ponto\na ponto", fontsize=8, color=LAR)
+    h = 1.; c = np.arange(-2.5, 3); q = [F0.pressao(np.stack(np.meshgrid(k + h * (np.arange(20) + .5) / 20 - h / 2, h * (np.arange(20) + .5) / 20 - h / 2), -1)).mean() for k in np.arange(-3, 3.1)]
+    ax[2].step(100 * np.arange(-3, 3.1), q, where="mid", color=AZUL, lw=1.1); ax[2].text(-300, 990, "células\nde 100 km", fontsize=8, color=AZUL); ax[2].set_title("o furacão sintético"); ax[2].set_xlabel("distância ao centro (km)"); ax[2].set_ylim(965, 1015); print("células", np.round(q, 1)); salva(fig, "cap4_perfil")
 
     fig, ax = paineis(2, 1.7); f = NUV.f.ravel(); 
     ax[0].hist(f, 100, color=AZUL); ax[0].set_yscale("log"); ax[0].set_xlabel("água condensada (g/kg)"); ax[0].set_ylabel("número de vértices")
@@ -470,6 +480,17 @@ def cap7():
     fig, ax = paineis(3, 1.9); cam = Camera((2, 4, 1.5), (0, 0, 0), abertura=30, tam=(260, 270)); k = dict(fundo=0.)
     quadro(ax[0], vo.lanca(cam, g, osso, .02, **k)[0], "passo 0,02"); quadro(ax[1], vo.lanca_pre(cam, g, osso, .02, n=512, **k)[0], "passo 0,02, pré-integração"); quadro(ax[2], vo.lanca(cam, g, osso, .001, corte=1., **k)[0], "passo 0,001"); salva(fig, "cap7_pre")
 
+    J = reais.joelho(); fig, ax = plt.subplots(1, 4, figsize=(LARG, 2.1), layout="constrained", width_ratios=(1, 1.15, 1, 1))
+    ax[0].imshow(J.f[::-1, :, 110].T, cmap="gray", vmin=-200, vmax=1000, extent=(0, J.n[0] * J.h[0], J.n[1] * J.h[1], 0)); limpa(ax[0], "corte horizontal"); ax[0].plot([5, 55], [150, 150], color="w", lw=2); ax[0].text(30, 146, "5 cm", color="w", fontsize=8, ha="center")
+    ax[1].hist(J.f.ravel(), np.arange(-1024, 1601, 16), color=AZUL); ax[1].set_yscale("log"); ax[1].set_xlabel("valor (HU)"); ax[1].set_ylabel("voxels"); ax[1].axvline(250, color=LAR, lw=1); ax[1].text(290, 3e5, "250", color=LAR, fontsize=8); ax[1].set_xticks([-1000, 0, 1000]); ax[1].set_title("histograma")
+    from scipy.ndimage import label
+    q, _ = label(J.f > 250); b = np.bincount(q.ravel()); b[0] = 0; maior = np.argsort(b)[::-1][:4]; c_ = (J.n * J.h) / 2; cam = Camera(c_ + np.array([150, -430, 110]), c_, abertura=21, tam=(330, 420)); ms, cs = [], []
+    for k, c in zip(maior, ((.93, .9, .8), (.62, .74, .88), (.95, .68, .35), (.62, .8, .62))):      # um osso por vez
+        g1 = Grade(J.o, J.h, np.where((q == k) | (J.f <= 250), J.f, 0)); ms.append(iso.marching_cubes(g1, 250)); cs.append(c)
+    P, T, q_ = li.junta(ms); N_ = -unit(J.gradiente()(P)); quadro(ax[2], desenha(cam, P, T, np.array(cs)[q_], N=N_), "quatro ossos, 250 HU")
+    ft = vo.transferencia([(-1024, .9, .7, .58, 0), (-600, .9, .7, .58, 0), (-300, .9, .7, .58, .035), (-100, .9, .7, .58, .004), (120, .85, .5, .4, .004), (250, .95, .85, .7, .05), (700, .97, .94, .85, .5), (1600, 1, 1, .95, 2)])
+    G2 = reais.joelho(1); quadro(ax[3], vo.lanca(cam, G2, ft, .7, G2.gradiente(), fundo=1.)[0], "volume"); salva(fig, "cap7_joelho")
+
     def vazio(g, ft, B=8):                      # blocos em que a função de transferência é nula
         b = iso.Blocos(g).nivel[int(np.log2(B))]; ac = np.r_[0, np.cumsum(ft.tabela[:, 3] > 0)]
         i = lambda s: np.clip((s - ft.v[0]) / (ft.v[-1] - ft.v[0]) * 4095, 0, 4095)
@@ -567,6 +588,16 @@ def cap10():
     G = Grade.amostra(campos.abc, [0]*3, [2*np.pi]*3, [72]*3); Q = Grade(G.o, G.h, tp.criterio_q(tp.jacobiano(G))); cam = Camera((16, -14, 12), (3.14,)*3, abertura=27, tam=(420, 400))
     P, T = iso.marching_cubes(Q, np.quantile(Q.f, .8)); quadro(ax[3], desenha(cam, P, T, (.62, .72, .88)), "$Q$ no campo ABC"); caixa3(ax[3], (0,)*3, (2*np.pi,)*3, cam)
     salva(fig, "cap10_vortices")
+    X, p = reais.rota(); fig, ax = paineis(3, 2.25); cx = (-4, 4, -4, 4); g = reais.catarina(); w = reais.catarina("vento"); rot = lambda a, t: (a.plot(*reais.costa().T, color="k", lw=.8), a.set_aspect("equal"), a.set_xlim(-3.9, 3.9), a.set_ylim(-3.9, 3.9), limpa(a, t))
+    e = np.linspace(-4, 4, 400); XX = np.stack(np.meshgrid(e, e), -1); h = ax[0].imshow(g(XX), origin="lower", extent=cx, cmap=SEQ, vmin=1006, vmax=1020)
+    for c in range(1006, 1022, 2): segmentos(ax[0], ct.marching_squares(g, c), "w", .6)
+    ax[0].plot(*X.T, color=LAR, lw=1); ax[0].plot(*X[::24].T, "o", color=LAR, ms=3)
+    cb = fig.colorbar(h, ax=ax[0], shrink=.8, location="bottom", pad=.02); cb.outline.set_visible(False); cb.set_ticks([1006, 1012, 1018]); rot(ax[0], "pressão (hPa) e rota")
+    n = (400, 400); V = tx.direcoes(w, (-4, -4), (4, 4), n); I = tx.contraste(tx.lic(V, tx.ruido(n), 16)); m = np.linalg.norm(w(XX), axis=-1); L = cor.lab(cor.aplica(m, cor.SEQ, 0, 16)); L[..., 0] = np.clip(L[..., 0] * (.55 + .75 * I.T), 0, 98); ax[1].imshow(cor.de_lab(L), origin="lower", extent=cx)
+    for x, _, t in tp.pontos_criticos(w): ax[1].plot(*x, "X" if t == "sela" else "o", color="k" if t == "sela" else VERM, ms=5, mec="w", mew=.5)
+    cb = fig.colorbar(plt.cm.ScalarMappable(plt.Normalize(0, 16), SEQ), ax=ax[1], shrink=.8, location="bottom", pad=.02); cb.outline.set_visible(False); cb.set_ticks([0, 8, 16]); rot(ax[1], "vento em 850 hPa (m/s)")
+    J_ = tp.jacobiano(w); z = Grade(w.o, w.h, (J_[..., 1, 0] - J_[..., 0, 1])); h = ax[2].imshow(z(XX), origin="lower", extent=cx, cmap=DIV, vmin=-30, vmax=30); cb = fig.colorbar(h, ax=ax[2], shrink=.8, location="bottom", pad=.02); cb.outline.set_visible(False); cb.set_ticks([-30, 0, 30]); rot(ax[2], "vorticidade ($10^{-5}$ s$^{-1}$)"); salva(fig, "cap10_catarina")
+
     fig, ax = paineis(2, 1.75)
     for a, T, t in ((ax[0], 15, "FTLE para a frente, 15 unidades"), (ax[1], -15, "FTLE para trás")):
         f = tp.ftle(campos.giro_duplo, (0, 0), (2, 1), (601, 301), 0, T, 150); h = a.imshow(f.T, origin="lower", extent=(0, 2, 0, 1), cmap=SEQ, vmin=0, vmax=.5); limpa(a, t)
@@ -622,6 +653,14 @@ def cap11():
     for x, d in dg: ax[2].plot(*x, "o" if d > 0 else "^", color=VERM, ms=4)
     for a, t in zip(ax, ("cunha, índice 1/2", "trissetor, índice $-1/2$", "deformação do furacão")): a.set_aspect("equal"); limpa(a, t)
     salva(fig, "cap11_degenerados")
+    w = reais.catarina("vento"); J = tp.jacobiano(w); D = Grade(w.o, w.h, (J + np.swapaxes(J, -1, -2)) / 2); W = lambda x: np.stack([(D(x)[..., 0, 0] - D(x)[..., 1, 1]) / 2, D(x)[..., 0, 1]], -1)
+    fig, ax = paineis(2, 2.5); e = np.linspace(-3, 3, 260); XX = np.stack(np.meshgrid(e, e), -1); m = 2 * np.linalg.norm(W(XX), axis=-1); h = ax[0].imshow(m, origin="lower", extent=(-3, 3, -3, 3), cmap=SEQ, vmin=0); cb = fig.colorbar(h, ax=ax[0], shrink=.8); cb.outline.set_visible(False); cb.set_label(r"$\lambda_1-\lambda_2$ ($10^{-5}$ s$^{-1}$)")
+    for l_ in linhas_t(D, np.array([-3., -3]), np.array([3., 3]), .2): ax[1].plot(*l_.T, color=AZUL, lw=.6)
+    dg = [(x, d) for x, d in tn.degenerados(D) if np.all(abs(x) < 2.95)]; print("degenerados do Catarina", len(dg), sum(np.sign(d) for _, d in dg) / 2, m.max(), [(x.round(2), np.sign(d)) for x, d in dg if np.linalg.norm(x) < 1])
+    for a in ax:
+        for x, d in dg: a.plot(*x, "o" if d > 0 else "^", color=VERM, ms=4, mec="w", mew=.4)
+        a.set_aspect("equal"); a.set_xlim(-3, 3); a.set_ylim(-3, 3)
+    limpa(ax[0], "diferença dos autovalores"); limpa(ax[1], "direção de maior esticamento"); salva(fig, "cap11_catarina")
 
 
 # --------------------------------------------------------------------------------------- capítulo 12

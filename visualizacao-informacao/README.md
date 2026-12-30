@@ -6,13 +6,14 @@ Pacote do livro *Visualização de Informação* (MAI5017), de Afonso Paiva Neto
 |---|---|
 | `visinfo.arvores` | Hierarquias: desenho de nós e ligações, treemaps e anéis |
 | `visinfo.avaliacao` | Experimentos com usuários: planejamento e análise |
-| `visinfo.cores` | Espaços de cor, contraste, daltonismo e construção de paletas |
+| `visinfo.cores` | Espaços de cor, contraste, daltonismo e construção de escalas de cores e paletas |
 | `visinfo.dados` | Leitura, limpeza e transformação de tabelas |
 | `visinfo.distribuicoes` | Uma e duas variáveis: histograma, densidade, caixa e regressão local |
 | `visinfo.escalas` | Escalas: do valor ao pixel, e as marcas dos eixos |
 | `visinfo.geo` | Mapas: projeções, simplificação, classes e cartogramas |
 | `visinfo.grafos` | Grafos: desenho por forças, por estresse e em camadas, matrizes, centralidade e feixes |
 | `visinfo.interacao` | Interação: distorção, seleção coordenada e tempo de apontar |
+| `visinfo.midia` | Descritores de imagem, som e vídeo: o que transforma mídia em tabela |
 | `visinfo.mineracao` | Agrupamento e avaliação de classificadores, para combinar com visualizações |
 | `visinfo.multivariada` | Técnicas para tabelas com muitas colunas |
 | `visinfo.percepcao` | Leis psicofísicas e medidas de fidelidade gráfica |

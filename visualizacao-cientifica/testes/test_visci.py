@@ -32,6 +32,25 @@ def test_exemplos(arq, tmp_path):
     assert faltam == saida
 
 
+# o que cada slide deve imprimir, como dizem as notas do professor
+SLIDES = {2: "9868 3846", 3: "11.19", 4: "540 38 16", 5: "35432 (2, 0)", 6: "0.98168436", 7: "155.19", 8: "8.2e-07",
+          9: "0.7273", 10: "1 -1 0", 11: "0.799", 12: "713 [1.18, 0.77, 0.54", 13: "0.2498", 14: "26.68", 15: "11176",
+          16: "1.9936"}
+
+
+@pytest.mark.parametrize("n", SLIDES)
+def test_slides(n, tmp_path):
+    """O programa de cada slide roda e dá o número das notas do professor."""
+    if n == 15:
+        pytest.importorskip("vtk")
+    raiz = pathlib.Path(__file__).parents[1]
+    arq = raiz / "slides" / f"cap{n:02d}.py"
+    r = subprocess.run([sys.executable, str(arq)], cwd=tmp_path, text=True, capture_output=True,
+                       env={**os.environ, "PYTHONPATH": str(raiz), "PYTHONIOENCODING": "utf8"}, encoding="utf8")
+    assert r.returncode == 0, r.stderr
+    assert SLIDES[n] in r.stdout
+
+
 def test_furacao_sem_divergencia_e_em_equilibrio():
     F, e = Furacao(passa=(0, 0)), 1e-5
     x = np.random.default_rng(0).random((500, 3)) * [4, 4, 1.5] - [2, 2, 0]
@@ -277,3 +296,16 @@ def test_grandes():
     t = np.linspace(0, 1, 11); D = np.maximum(t - .5, 0)[:, None]
     q, e = gr.seleciona_quadros(D, 3)
     assert q == [0, 5, 10] and e < 1e-12
+
+
+def test_dados_reais():
+    from visci import reais
+    a, b = reais.joelho(), reais.joelho(3)
+    m = np.array(b.n) // 2
+    assert np.allclose(a.pontos()[tuple(3 * m + 1)], b.pontos()[tuple(m)])          # o bloco fica no lugar
+    assert b.f[tuple(m)] == pytest.approx(a.f[tuple(slice(3 * i, 3 * i + 3) for i in m)].mean(), abs=.01)
+    d = reais.para_km([[-46.25, -29.25], [-46.25, -28.25]])                       # um grau de latitude: 111 km
+    assert np.allclose(d, [[0, 0], [0, 1.112]])
+    X, p = reais.rota()                                                            # vai do mar para a costa
+    assert X[0, 0] > 5 and X[-1, 0] < -2 and p.min() > 1000
+    assert "Copernicus" in (reais.PASTA / "LEIAME.md").read_text(encoding="utf8")

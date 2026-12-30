@@ -108,6 +108,39 @@ def tsne(X, perplexidade=30, passos=750, taxa=None, Y=None):
     return Y - Y.mean(0), float((P * np.log(P / Q)).sum())
 
 
+def vizinhanca_difusa(D, k=15):
+    """Pesos do UMAP: exp(-(d - rho)/sigma) para os k vizinhos, com união das duas direções."""
+    n = len(D); viz = np.argsort(D, 1)[:, 1:k+1]; W = np.zeros((n, n))
+    for i in range(n):
+        d = np.maximum(D[i, viz[i]] - D[i, viz[i, 0]], 0)    # rho: distância ao mais próximo
+        a, b = 1e-6 * (d.max() + 1e-12), 1e3 * (d.max() + 1e-12)
+        for _ in range(60):                                  # sigma: a soma dos pesos é log2(k)
+            s = np.sqrt(a * b)
+            a, b = (s, b) if np.exp(-d / s).sum() < np.log2(k) else (a, s)
+        W[i, viz[i]] = np.exp(-d / s)
+    return W + W.T - W * W.T
+
+
+def umap(X, k=15, passos=300, negativos=5, a=1.577, b=.895, semente=0):
+    """UMAP simplificado (McInnes e outros, 2018); a e b correspondem a dist_min = 0,1."""
+    rng = np.random.default_rng(semente); n = len(X)
+    W = vizinhanca_difusa(distancias(X), k); I, J = np.nonzero(W); w = W[I, J]
+    Y = pca(X)[0]; Y = 10 * Y / np.abs(Y).max()
+    for t in range(passos):
+        e = rng.permutation(np.flatnonzero(rng.random(len(w)) < w))   # sorteia ligações
+        for lote in np.array_split(e, 1 + len(e) // n):
+            i, j = I[lote], J[lote]; v = Y[i] - Y[j]; d2 = (v**2).sum(1) + 1e-6
+            f = -2 * a * b * d2**(b - 1) / (1 + a * d2**b)            # atração
+            g = (f[:, None] * v).clip(-4, 4); passo = np.zeros_like(Y)
+            np.add.at(passo, i, g); np.add.at(passo, j, -g)
+            for _ in range(negativos):                                # pares ao acaso se repelem
+                v = Y[i] - Y[rng.integers(n, size=len(i))]; d2 = (v**2).sum(1) + 1e-3
+                f = 2 * b / (d2 * (1 + a * d2**b))
+                np.add.at(passo, i, (f[:, None] * v).clip(-4, 4))
+            Y = Y + (1 - t / passos) * passo
+    return Y - Y.mean(0)
+
+
 def lsp(X, controle, Yc, k=10):
     """Least Square Projection: cada ponto no centro dos vizinhos, com os controles fixados."""
     n = len(X); viz = np.argsort(distancias(X), 1)[:, 1:k+1]
